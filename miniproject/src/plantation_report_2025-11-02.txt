@@ -1,0 +1,10 @@
+PLANTATION ESTIMATION REPORT 
+══════════════════════════════════════════════════
+Generated for: mohana
+Date: 2025-11-02
+Area: 6,600.00 m²
+Spacing: 80.00 m²
+Estimated Plants: 82
+Plant Density: 0.01 plants/m²
+══════════════════════════════════════════════════
+Thank you for using Plantation Estimator!

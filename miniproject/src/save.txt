@@ -1,0 +1,10 @@
+PLANTATION ESTIMATION REPORT 
+══════════════════════════════════════════════════
+Generated for: dinesh
+Date: 2025-11-02
+Area: 6,600.00 m²
+Spacing: 60.00 m²
+Estimated Plants: 110
+Plant Density: 0.02 plants/m²
+══════════════════════════════════════════════════
+Thank you for using Plantation Estimator!

@@ -1,0 +1,10 @@
+PLANTATION ESTIMATION REPORT 
+══════════════════════════════════════════════════
+Generated for: dharshini
+Date: 2025-11-02
+Area: 700.00 m²
+Spacing: 20.00 m²
+Estimated Plants: 35
+Plant Density: 0.05 plants/m²
+══════════════════════════════════════════════════
+Thank you for using Plantation Estimator!

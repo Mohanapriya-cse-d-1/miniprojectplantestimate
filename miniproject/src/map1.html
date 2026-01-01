@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>🌿 Real-Time Plantation Mapper</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+
+  <style>
+    html, body, #map { height: 100%; margin: 0; padding: 0; }
+    .panel {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 1000;
+      background: rgba(255,255,255,0.95);
+      padding: 10px;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+    .status {
+      position: absolute;
+      bottom: 8px;
+      left: 10px;
+      z-index: 1000;
+      background: rgba(255,255,255,0.9);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+    button {
+      padding: 5px 10px;
+      margin: 3px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    button.start { background: #4caf50; color: white; }
+    button.stop { background: #f44336; color: white; }
+    button.clear { background: #607d8b; color: white; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div class="panel">
+    <button class="start" onclick="startTracking()">Start Tracking</button>
+    <button class="stop" onclick="stopTracking()">Stop</button>
+    <button class="clear" onclick="clearTrack()">Clear</button>
+    <br>
+    Spacing (m): <input id="spacing" type="number" value="5" min="0.1" step="0.1">
+    <br>
+    Crop:
+    <select id="cropType">
+      <option value="vegetables">Vegetables</option>
+      <option value="fruits">Fruits</option>
+      <option value="grains">Grains</option>
+      <option value="trees">Trees</option>
+    </select>
+    <br>
+    <button onclick="calculatePlants()">Calculate Plants</button>
+  </div>
+
+  <div id="status" class="status">Status: Ready</div>
+
+  <!-- JS Libraries -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.geometryutil/0.9.3/leaflet.geometryutil.min.js"></script>
+
+  <script>
+    // --- Map setup ---
+    const map = L.map('map').setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    const drawnItems = new L.FeatureGroup().addTo(map);
+    const drawControl = new L.Control.Draw({
+      edit: { featureGroup: drawnItems },
+      draw: { circle: false, marker: false }
+    });
+    map.addControl(drawControl);
+
+    let watchId = null;
+    let trackLine = L.polyline([], { color: 'blue', weight: 3 }).addTo(map);
+    let lastLatLng = null;
+
+    const minStepMeters = 0.5; // <= 0.5 m movement sensitivity
+
+    // --- Tracking functions ---
+    function startTracking() {
+      if (!navigator.geolocation) {
+        updateStatus("Geolocation not supported");
+        return;
+      }
+      updateStatus("Tracking started...");
+      watchId = navigator.geolocation.watchPosition(
+        pos => {
+          const latlng = [pos.coords.latitude, pos.coords.longitude];
+          if (lastLatLng) {
+            const dist = map.distance(lastLatLng, latlng);
+            if (dist < minStepMeters) return;
+          }
+          lastLatLng = latlng;
+          trackLine.addLatLng(latlng);
+          map.setView(latlng, 18);
+        },
+        err => updateStatus("GPS error: " + err.message),
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+      );
+    }
+
+    function stopTracking() {
+      if (watchId) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+        updateStatus("Tracking stopped.");
+      }
+    }
+
+    function clearTrack() {
+      trackLine.setLatLngs([]);
+      drawnItems.clearLayers();
+      updateStatus("Cleared all drawings & tracks.");
+    }
+
+    // --- Drawing finished ---
+    map.on(L.Draw.Event.CREATED, e => {
+      drawnItems.addLayer(e.layer);
+    });
+
+    // --- Calculation ---
+    function calculatePlants() {
+      if (drawnItems.getLayers().length === 0 && trackLine.getLatLngs().length === 0) {
+        alert("Please draw an area or track a path first!");
+        return;
+      }
+
+      const spacing = parseFloat(document.getElementById('spacing').value);
+      const cropType = document.getElementById('cropType').value;
+
+      let area = 0, plants = 0, mode = "";
+      let coords = [];
+
+      const drawn = drawnItems.getLayers()[0];
+      if (drawn && drawn instanceof L.Polygon) {
+        mode = "polygon";
+        coords = drawn.getLatLngs()[0];
+        area = Math.abs(L.GeometryUtil.geodesicArea(coords)); // m²
+        plants = Math.round(area / (spacing * spacing));
+      } else if (trackLine.getLatLngs().length > 1) {
+        mode = "path";
+        coords = trackLine.getLatLngs();
+        const len = L.GeometryUtil.length(trackLine.getLatLngs()); // meters
+        plants = Math.round(len / spacing);
+        area = len;
+      }
+
+      updateStatus(`Mode: ${mode} | Plants: ${plants} | Area: ${area.toFixed(2)} m²`);
+
+      // Send data to Java bridge
+      sendToJava(area, plants, spacing, cropType, coords, mode);
+    }
+
+    // --- Bridge communication ---
+    function sendToJava(area, plants, spacing, cropType, coords, mode) {
+      const payload = {
+        area: area,
+        plants: plants,
+        spacing: spacing,
+        cropType: cropType,
+        coords: coords,
+        mode: mode,
+        timestamp: new Date().toISOString()
+      };
+
+      try {
+        if (window.javaBridge) {
+          window.javaBridge.savePlantData(JSON.stringify(payload));
+          console.log("Data sent to Java:", payload);
+        } else {
+          console.log("javaBridge not found — running in browser only.");
+        }
+      } catch (err) {
+        console.error("Bridge error:", err);
+      }
+    }
+
+    // --- Status helper ---
+    function updateStatus(msg) {
+      document.getElementById('status').innerText = "Status: " + msg;
+    }
+  </script>
+</body>
+</html>

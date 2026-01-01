@@ -1,0 +1,10 @@
+PLANTATION ESTIMATION REPORT 
+══════════════════════════════════════════════════
+Generated for: brindha
+Date: 2025-11-02
+Area: 1,500.00 m²
+Spacing: 35.00 m²
+Estimated Plants: 42
+Plant Density: 0.03 plants/m²
+══════════════════════════════════════════════════
+Thank you for using Plantation Estimator!

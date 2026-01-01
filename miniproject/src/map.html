@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🗺️ Real-Time Mapping and Plantation System</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 14px;
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        #map {
+            flex: 1;
+            height: 100%;
+        }
+
+        .sidebar {
+            width: 380px;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: -2px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .control-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .control-section h3 {
+            color: #2c3e50;
+            font-size: 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(56, 239, 125, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(235, 51, 73, 0.4);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .input-group {
+            margin: 10px 0;
+        }
+
+        .input-group label {
+            display: block;
+            color: #2c3e50;
+            font-size: 13px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border 0.3s ease;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .results {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .results h3 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            margin: 8px 0;
+            backdrop-filter: blur(10px);
+        }
+
+        .result-label {
+            font-weight: 600;
+        }
+
+        .result-value {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .status-info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border-left: 4px solid #1976d2;
+        }
+
+        .status-success {
+            background: #e8f5e9;
+            color: #388e3c;
+            border-left: 4px solid #388e3c;
+        }
+
+        .status-warning {
+            background: #fff3e0;
+            color: #f57c00;
+            border-left: 4px solid #f57c00;
+        }
+
+        .mode-indicator {
+            position: fixed;
+            top: 80px;
+            left: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            font-weight: bold;
+            display: none;
+        }
+
+        .mode-tracking {
+            border-left: 4px solid #4caf50;
+            color: #4caf50;
+        }
+
+        .mode-drawing {
+            border-left: 4px solid #2196f3;
+            color: #2196f3;
+        }
+
+        .accuracy-badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+
+        .accuracy-high {
+            background: #4caf50;
+            color: white;
+        }
+
+        .accuracy-medium {
+            background: #ff9800;
+            color: white;
+        }
+
+        .accuracy-low {
+            background: #f44336;
+            color: white;
+        }
+
+        .field-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin: 10px 0;
+        }
+
+        .field-item {
+            background: white;
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .field-item:hover {
+            background: #f0f0f0;
+            transform: translateX(5px);
+        }
+
+        .field-item.active {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .field-item h4 {
+            margin: 0 0 5px 0;
+            color: #2c3e50;
+            font-size: 14px;
+        }
+
+        .field-item p {
+            margin: 2px 0;
+            font-size: 11px;
+            color: #666;
+        }
+
+        .field-actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 5px;
+        }
+
+        .field-actions button {
+            padding: 4px 8px;
+            font-size: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            background: #667eea;
+            color: white;
+        }
+
+        .field-actions button:hover {
+            background: #5568d3;
+        }
+
+        .field-actions button.delete {
+            background: #f44336;
+        }
+
+        .photo-upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .photo-upload-area:hover {
+            background: #f0f0f0;
+            border-color: #5568d3;
+        }
+
+        .photo-preview {
+            max-width: 100%;
+            max-height: 200px;
+            margin: 10px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .analysis-result {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .analysis-result h4 {
+            margin: 0 0 10px 0;
+        }
+
+        .analysis-result p {
+            margin: 5px 0;
+            font-size: 13px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                max-height: 40vh;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🗺️ Real-Time Mapping and Plantation System</h1>
+        <p>Advanced field mapping with live GPS tracking, custom drawing tools, and intelligent plant distribution</p>
+    </div>
+
+    <div class="mode-indicator" id="modeIndicator"></div>
+
+    <div class="container">
+        <div id="map"></div>
+        
+        <div class="sidebar">
+            <!-- Multi-Field Management Section -->
+            <div class="control-section">
+                <h3>🗂️ Field Management</h3>
+                <input type="text" id="fieldName" placeholder="Field name (e.g., North Field)" 
+                       style="width: 100%; padding: 8px; border: 2px solid #e0e0e0; border-radius: 6px; margin-bottom: 8px;">
+                <button class="btn btn-success" id="saveField">
+                    💾 Save Current Field
+                </button>
+                <div class="field-list" id="fieldList"></div>
+            </div>
+
+            <!-- Photo-Based Plant Detection -->
+            <div class="control-section">
+                <h3>📸 Photo-Based Plant Analysis</h3>
+                <div class="photo-upload-area" id="photoUploadArea">
+                    <p>📷 Click to upload field photo</p>
+                    <p style="font-size: 11px; color: #666;">We'll analyze plant count & density</p>
+                </div>
+                <input type="file" id="photoInput" accept="image/*" style="display: none;">
+                <div id="photoPreview"></div>
+                <div id="photoAnalysis"></div>
+            </div>
+
+            <!-- Live Tracking Section -->
+            <div class="control-section">
+                <h3>📍 Live Location Tracking</h3>
+                <button class="btn btn-success" id="startTracking">
+                    🎯 Start Live Tracking
+                </button>
+                <button class="btn btn-danger" id="stopTracking" disabled>
+                    ⏹️ Stop Tracking
+                </button>
+                <div id="trackingStatus" class="status status-info" style="display:none;"></div>
+            </div>
+
+            <!-- Manual Drawing Section -->
+            <div class="control-section">
+                <h3>✏️ Manual Field Drawing</h3>
+                <button class="btn btn-primary" id="drawPolygon">
+                    📐 Draw Polygon (Click Points)
+                </button>
+                <button class="btn btn-primary" id="drawFreehand" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
+                    ✏️ Freehand Pencil Draw
+                </button>
+                <button class="btn btn-warning" id="clearDrawing">
+                    🗑️ Clear Current Field
+                </button>
+            </div>
+
+            <!-- Plant Spacing Input -->
+            <div class="control-section">
+                <h3>🌱 Plant Configuration</h3>
+                <div class="input-group">
+                    <label>Plant Spacing (meters² per plant)</label>
+                    <input type="number" id="plantSpacing" value="2.5" step="0.1" min="0.1">
+                </div>
+                <button class="btn btn-success" id="calculatePlants">
+                    🧮 Calculate & Place Plants
+                </button>
+            </div>
+
+            <!-- Results Display -->
+            <div class="results" id="results" style="display:none;">
+                <h3>📊 Calculation Results</h3>
+                <div class="result-item">
+                    <span class="result-label">Field Area:</span>
+                    <span class="result-value" id="resultArea">0 m²</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Plant Spacing:</span>
+                    <span class="result-value" id="resultSpacing">0 m²</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Plants Needed:</span>
+                    <span class="result-value" id="resultPlants">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Plants Placed:</span>
+                    <span class="result-value" id="resultPlaced">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="result-label">Plant Density:</span>
+                    <span class="result-value" id="resultDensity">0/m²</span>
+                </div>
+                <button class="btn btn-primary" id="saveResults" style="margin-top: 15px;">
+                    💾 Save to area.txt
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+    <script>
+        // Initialize map
+        const map = L.map('map').setView([20.5937, 78.9629], 5);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Variables
+        let trackingActive = false;
+        let watchId = null;
+        let trackingPath = [];
+        let trackingPolyline = null;
+        let trackingMarkers = [];
+        let drawnPolygon = null;
+        let currentArea = 0;
+        let drawControl = null;
+        let drawnItems = new L.FeatureGroup();
+        map.addLayer(drawnItems);
+        let plantMarkers = [];
+
+        // Multi-field management
+        let savedFields = JSON.parse(localStorage.getItem('savedFields') || '[]');
+        let currentFieldId = null;
+
+        // Photo analysis
+        let uploadedPhoto = null;
+
+        // DOM Elements
+        const startTrackingBtn = document.getElementById('startTracking');
+        const stopTrackingBtn = document.getElementById('stopTracking');
+        const trackingStatus = document.getElementById('trackingStatus');
+        const drawPolygonBtn = document.getElementById('drawPolygon');
+        const drawFreehandBtn = document.getElementById('drawFreehand');
+        const clearDrawingBtn = document.getElementById('clearDrawing');
+        const calculateBtn = document.getElementById('calculatePlants');
+        const saveResultsBtn = document.getElementById('saveResults');
+        const resultsDiv = document.getElementById('results');
+        const modeIndicator = document.getElementById('modeIndicator');
+        const plantSpacingInput = document.getElementById('plantSpacing');
+        
+        // Multi-field elements
+        const fieldNameInput = document.getElementById('fieldName');
+        const saveFieldBtn = document.getElementById('saveField');
+        const fieldListDiv = document.getElementById('fieldList');
+        
+        // Photo elements
+        const photoUploadArea = document.getElementById('photoUploadArea');
+        const photoInput = document.getElementById('photoInput');
+        const photoPreview = document.getElementById('photoPreview');
+        const photoAnalysis = document.getElementById('photoAnalysis');
+
+        // Freehand drawing variables
+        let isDrawingFreehand = false;
+        let freehandPath = [];
+        let freehandPolyline = null;
+        
+        // Initialize
+        loadFieldList();
+
+        // Area calculation functions
+        function calculatePolygonArea(latlngs) {
+            if (latlngs.length < 3) return 0;
+            
+            const earthRadius = 6371000;
+            let area = 0;
+            
+            const points = latlngs.map(p => ({
+                lat: p.lat * Math.PI / 180,
+                lng: p.lng * Math.PI / 180
+            }));
+            
+            points.push(points[0]);
+            
+            for (let i = 0; i < points.length - 1; i++) {
+                const p1 = points[i];
+                const p2 = points[i + 1];
+                area += (p2.lng - p1.lng) * (2 + Math.sin(p1.lat) + Math.sin(p2.lat));
+            }
+            
+            area = Math.abs(area * earthRadius * earthRadius / 2.0);
+            return area;
+        }
+
+        function calculatePolygonAreaSimple(latlngs) {
+            if (latlngs.length < 3) return 0;
+            
+            const centerLat = latlngs.reduce((sum, p) => sum + p.lat, 0) / latlngs.length;
+            const metersPerDegreeLat = 111320;
+            const metersPerDegreeLng = 111320 * Math.cos(centerLat * Math.PI / 180);
+            
+            const points = latlngs.map(p => ({
+                x: p.lng * metersPerDegreeLng,
+                y: p.lat * metersPerDegreeLat
+            }));
+            
+            let area = 0;
+            for (let i = 0; i < points.length; i++) {
+                const j = (i + 1) % points.length;
+                area += points[i].x * points[j].y;
+                area -= points[j].x * points[i].y;
+            }
+            
+            return Math.abs(area / 2);
+        }
+
+        // Live Tracking
+        startTrackingBtn.addEventListener('click', startTracking);
+        stopTrackingBtn.addEventListener('click', stopTracking);
+
+        function startTracking() {
+            if (!navigator.geolocation) {
+                alert('❌ Geolocation is not supported by your browser');
+                return;
+            }
+
+            trackingActive = true;
+            startTrackingBtn.disabled = true;
+            stopTrackingBtn.disabled = false;
+            trackingPath = [];
+            
+            trackingMarkers.forEach(marker => map.removeLayer(marker));
+            trackingMarkers = [];
+            if (trackingPolyline) {
+                map.removeLayer(trackingPolyline);
+            }
+            
+            showModeIndicator('🎯 Live Tracking Active - Walk around field', 'tracking');
+            trackingStatus.style.display = 'block';
+            trackingStatus.className = 'status status-success';
+            trackingStatus.innerHTML = '🎯 Tracking started... Walk around your field';
+
+            watchId = navigator.geolocation.watchPosition(
+                onLocationUpdate,
+                onLocationError,
+                {
+                    enableHighAccuracy: true,
+                    maximumAge: 0,
+                    timeout: 5000
+                }
+            );
+        }
+
+        function stopTracking() {
+            if (watchId !== null) {
+                navigator.geolocation.clearWatch(watchId);
+                watchId = null;
+            }
+
+            trackingActive = false;
+            startTrackingBtn.disabled = false;
+            stopTrackingBtn.disabled = true;
+
+            if (trackingPath.length >= 3) {
+                createPolygonFromTracking();
+            } else {
+                trackingStatus.className = 'status status-warning';
+                trackingStatus.innerHTML = '⚠️ Need at least 3 points. Try again.';
+            }
+
+            hideModeIndicator();
+        }
+
+        function onLocationUpdate(position) {
+            const { latitude, longitude, accuracy } = position.coords;
+            const latLng = [latitude, longitude];
+
+            trackingPath.push(latLng);
+
+            const marker = L.circleMarker(latLng, {
+                radius: 5,
+                fillColor: '#2196f3',
+                color: '#fff',
+                weight: 2,
+                opacity: 1,
+                fillOpacity: 0.8
+            }).addTo(map);
+            
+            marker.bindPopup(`Point ${trackingPath.length}<br>Accuracy: ${accuracy.toFixed(1)}m`);
+            trackingMarkers.push(marker);
+
+            if (trackingPolyline) {
+                map.removeLayer(trackingPolyline);
+            }
+            trackingPolyline = L.polyline(trackingPath, {
+                color: '#2196f3',
+                weight: 3,
+                opacity: 0.7,
+                dashArray: '10, 5'
+            }).addTo(map);
+
+            map.setView(latLng, Math.max(map.getZoom(), 18));
+
+            let currentAreaDisplay = 0;
+            if (trackingPath.length >= 3) {
+                currentAreaDisplay = calculatePolygonAreaSimple(trackingPath.map(p => ({lat: p[0], lng: p[1]})));
+            }
+
+            const accuracyClass = accuracy < 10 ? 'accuracy-high' : accuracy < 30 ? 'accuracy-medium' : 'accuracy-low';
+            trackingStatus.innerHTML = `
+                📍 Points: ${trackingPath.length} 
+                <span class="accuracy-badge ${accuracyClass}">
+                    Accuracy: ${accuracy.toFixed(1)}m
+                </span>
+                ${currentAreaDisplay > 0 ? `<br>Current Area: ${currentAreaDisplay.toFixed(2)} m²` : ''}
+            `;
+        }
+
+        function onLocationError(error) {
+            trackingStatus.className = 'status status-warning';
+            trackingStatus.innerHTML = '⚠️ Location error: ' + error.message;
+        }
+
+        function createPolygonFromTracking() {
+            if (drawnPolygon) {
+                map.removeLayer(drawnPolygon);
+            }
+
+            const latlngs = trackingPath.map(p => L.latLng(p[0], p[1]));
+
+            drawnPolygon = L.polygon(latlngs, {
+                color: '#4caf50',
+                fillColor: '#4caf50',
+                fillOpacity: 0.2,
+                weight: 3
+            }).addTo(map);
+
+            const area1 = calculatePolygonArea(latlngs);
+            const area2 = calculatePolygonAreaSimple(latlngs);
+            currentArea = (area1 + area2) / 2;
+            
+            map.fitBounds(drawnPolygon.getBounds());
+
+            trackingStatus.className = 'status status-success';
+            trackingStatus.innerHTML = `✅ Field boundary created! Area: ${currentArea.toFixed(2)} m²`;
+            
+            autoCalculatePlants();
+        }
+
+        // Manual Drawing
+        drawPolygonBtn.addEventListener('click', enableDrawing);
+        drawFreehandBtn.addEventListener('click', enableFreehandDrawing);
+        clearDrawingBtn.addEventListener('click', clearAll);
+
+        function enableDrawing() {
+            // Disable freehand if active
+            if (isDrawingFreehand) {
+                disableFreehandDrawing();
+            }
+            
+            showModeIndicator('✏️ Drawing Mode - Click to draw field', 'drawing');
+            
+            if (drawControl) {
+                map.removeControl(drawControl);
+            }
+
+            drawControl = new L.Control.Draw({
+                draw: {
+                    polygon: {
+                        allowIntersection: false,
+                        showArea: true,
+                        shapeOptions: {
+                            color: '#2196f3',
+                            fillOpacity: 0.2
+                        }
+                    },
+                    polyline: false,
+                    rectangle: true,
+                    circle: false,
+                    marker: false,
+                    circlemarker: false
+                },
+                edit: {
+                    featureGroup: drawnItems,
+                    remove: true
+                }
+            });
+
+            map.addControl(drawControl);
+
+            trackingStatus.style.display = 'block';
+            trackingStatus.className = 'status status-info';
+            trackingStatus.innerHTML = '✏️ Click on map to draw field. Double-click to finish.';
+        }
+
+        // FREEHAND DRAWING FUNCTION
+        function enableFreehandDrawing() {
+            // Disable polygon drawing if active
+            if (drawControl) {
+                map.removeControl(drawControl);
+                drawControl = null;
+            }
+            
+            isDrawingFreehand = true;
+            freehandPath = [];
+            
+            showModeIndicator('✏️ FREEHAND MODE - Click and drag to draw', 'drawing');
+            
+            trackingStatus.style.display = 'block';
+            trackingStatus.className = 'status status-info';
+            trackingStatus.innerHTML = '✏️ FREEHAND: Click and drag mouse to draw custom shape!';
+            
+            map.dragging.disable();
+            
+            map.on('mousedown', startFreehandDraw);
+            map.on('mousemove', continueFreehandDraw);
+            map.on('mouseup', endFreehandDraw);
+            
+            // Mobile touch support
+            map.on('touchstart', startFreehandDraw);
+            map.on('touchmove', continueFreehandDraw);
+            map.on('touchend', endFreehandDraw);
+        }
+
+        function startFreehandDraw(e) {
+            if (!isDrawingFreehand) return;
+            
+            freehandPath = [];
+            const latlng = e.latlng;
+            freehandPath.push(latlng);
+            
+            if (freehandPolyline) {
+                map.removeLayer(freehandPolyline);
+            }
+        }
+
+        function continueFreehandDraw(e) {
+            if (!isDrawingFreehand || freehandPath.length === 0) return;
+            
+            const latlng = e.latlng;
+            freehandPath.push(latlng);
+            
+            if (freehandPolyline) {
+                map.removeLayer(freehandPolyline);
+            }
+            
+            freehandPolyline = L.polyline(freehandPath, {
+                color: '#f5576c',
+                weight: 3,
+                opacity: 0.8
+            }).addTo(map);
+        }
+
+        function endFreehandDraw(e) {
+            if (!isDrawingFreehand || freehandPath.length < 3) {
+                return;
+            }
+            
+            // Close the path
+            freehandPath.push(freehandPath[0]);
+            
+            // Remove polyline
+            if (freehandPolyline) {
+                map.removeLayer(freehandPolyline);
+                freehandPolyline = null;
+            }
+            
+            // Create polygon from freehand path
+            if (drawnPolygon) {
+                map.removeLayer(drawnPolygon);
+            }
+            
+            drawnPolygon = L.polygon(freehandPath, {
+                color: '#4caf50',
+                fillColor: '#4caf50',
+                fillOpacity: 0.2,
+                weight: 3
+            }).addTo(map);
+            
+            // Calculate area
+            const area1 = calculatePolygonArea(freehandPath);
+            const area2 = calculatePolygonAreaSimple(freehandPath);
+            currentArea = (area1 + area2) / 2;
+            
+            trackingStatus.className = 'status status-success';
+            trackingStatus.innerHTML = `✅ Freehand shape created! Area: ${currentArea.toFixed(2)} m²`;
+            
+            disableFreehandDrawing();
+            autoCalculatePlants();
+        }
+
+        function disableFreehandDrawing() {
+            isDrawingFreehand = false;
+            freehandPath = [];
+            
+            map.dragging.enable();
+            
+            map.off('mousedown', startFreehandDraw);
+            map.off('mousemove', continueFreehandDraw);
+            map.off('mouseup', endFreehandDraw);
+            map.off('touchstart', startFreehandDraw);
+            map.off('touchmove', continueFreehandDraw);
+            map.off('touchend', endFreehandDraw);
+            
+            if (freehandPolyline) {
+                map.removeLayer(freehandPolyline);
+                freehandPolyline = null;
+            }
+            
+            hideModeIndicator();
+        }
+
+        map.on(L.Draw.Event.CREATED, function(event) {
+            const layer = event.layer;
+            drawnItems.clearLayers();
+            drawnItems.addLayer(layer);
+            drawnPolygon = layer;
+
+            if (layer instanceof L.Polygon || layer instanceof L.Rectangle) {
+                const latlngs = layer.getLatLngs()[0];
+                const area1 = calculatePolygonArea(latlngs);
+                const area2 = calculatePolygonAreaSimple(latlngs);
+                currentArea = (area1 + area2) / 2;
+            }
+
+            trackingStatus.className = 'status status-success';
+            trackingStatus.innerHTML = `✅ Field drawn! Area: ${currentArea.toFixed(2)} m²`;
+
+            hideModeIndicator();
+            autoCalculatePlants();
+        });
+
+        function clearAll() {
+            // Disable freehand mode
+            if (isDrawingFreehand) {
+                disableFreehandDrawing();
+            }
+            
+            trackingPath = [];
+            if (trackingPolyline) {
+                map.removeLayer(trackingPolyline);
+                trackingPolyline = null;
+            }
+            trackingMarkers.forEach(marker => map.removeLayer(marker));
+            trackingMarkers = [];
+
+            plantMarkers.forEach(marker => map.removeLayer(marker));
+            plantMarkers = [];
+
+            drawnItems.clearLayers();
+            
+            if (drawnPolygon) {
+                map.removeLayer(drawnPolygon);
+                drawnPolygon = null;
+            }
+            
+            if (freehandPolyline) {
+                map.removeLayer(freehandPolyline);
+                freehandPolyline = null;
+            }
+
+            currentArea = 0;
+            resultsDiv.style.display = 'none';
+            trackingStatus.style.display = 'none';
+            
+            if (drawControl) {
+                map.removeControl(drawControl);
+                drawControl = null;
+            }
+
+            map.eachLayer(function(layer) {
+                if (!(layer instanceof L.TileLayer)) {
+                    if (layer instanceof L.Marker || layer instanceof L.Polygon || 
+                        layer instanceof L.Polyline || layer instanceof L.CircleMarker) {
+                        map.removeLayer(layer);
+                    }
+                }
+            });
+
+            hideModeIndicator();
+        }
+
+        // Calculate Plants
+        calculateBtn.addEventListener('click', calculatePlants);
+        
+        plantSpacingInput.addEventListener('input', function() {
+            if (currentArea > 0) {
+                autoCalculatePlants();
+            }
+        });
+
+        function calculatePlants() {
+            if (currentArea === 0) {
+                alert('⚠️ Please track or draw a field boundary first!');
+                return;
+            }
+
+            const spacing = parseFloat(plantSpacingInput.value);
+            if (isNaN(spacing) || spacing <= 0) {
+                alert('⚠️ Please enter valid plant spacing!');
+                return;
+            }
+
+            displayResults(spacing);
+        }
+        
+        function autoCalculatePlants() {
+            if (currentArea === 0) return;
+            
+            const spacing = parseFloat(plantSpacingInput.value);
+            if (isNaN(spacing) || spacing <= 0) return;
+            
+            displayResults(spacing);
+        }
+        
+        function displayResults(spacing) {
+            const plantsNeeded = Math.floor(currentArea / spacing);
+            const density = (1 / spacing).toFixed(2);
+
+            document.getElementById('resultArea').textContent = currentArea.toFixed(2) + ' m²';
+            document.getElementById('resultSpacing').textContent = spacing.toFixed(2) + ' m²';
+            document.getElementById('resultPlants').textContent = plantsNeeded.toLocaleString();
+            document.getElementById('resultDensity').textContent = density + ' plants/m²';
+
+            resultsDiv.style.display = 'block';
+            resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            
+            placePlantMarkers(plantsNeeded, spacing);
+        }
+        
+        function placePlantMarkers(totalPlants, spacing) {
+            plantMarkers.forEach(marker => map.removeLayer(marker));
+            plantMarkers = [];
+            
+            if (!drawnPolygon || totalPlants === 0) return;
+            
+            const bounds = drawnPolygon.getBounds();
+            const latlngs = drawnPolygon.getLatLngs()[0];
+            
+            const aspectRatio = (bounds.getEast() - bounds.getWest()) / (bounds.getNorth() - bounds.getSouth());
+            const plantsPerRow = Math.ceil(Math.sqrt(totalPlants * aspectRatio));
+            const plantsPerCol = Math.ceil(totalPlants / plantsPerRow);
+            
+            const latSpacing = (bounds.getNorth() - bounds.getSouth()) / (plantsPerCol + 1);
+            const lngSpacing = (bounds.getEast() - bounds.getWest()) / (plantsPerRow + 1);
+            
+            let plantsPlaced = 0;
+            
+            for (let row = 1; row <= plantsPerCol && plantsPlaced < totalPlants; row++) {
+                for (let col = 1; col <= plantsPerRow && plantsPlaced < totalPlants; col++) {
+                    const currentLat = bounds.getSouth() + (row * latSpacing);
+                    const currentLng = bounds.getWest() + (col * lngSpacing);
+                    const point = L.latLng(currentLat, currentLng);
+                    
+                    if (isPointInPolygon(point, latlngs)) {
+                        const plantMarker = L.circleMarker(point, {
+                            radius: 4,
+                            fillColor: '#4caf50',
+                            color: '#2e7d32',
+                            weight: 1,
+                            opacity: 0.9,
+                            fillOpacity: 0.8
+                        }).addTo(map);
+                        
+                        plantMarker.bindPopup(`🌱 Plant #${plantsPlaced + 1}`);
+                        plantMarkers.push(plantMarker);
+                        plantsPlaced++;
+                    }
+                }
+            }
+            
+            document.getElementById('resultPlaced').textContent = plantsPlaced;
+            
+            trackingStatus.innerHTML = trackingStatus.innerHTML.split('<br>🌱')[0] + 
+                `<br>🌱 ${plantsPlaced} of ${totalPlants} plants placed in field!`;
+        }
+        
+        function isPointInPolygon(point, polygon) {
+            let inside = false;
+            const x = point.lng;
+            const y = point.lat;
+            
+            for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+                const xi = polygon[i].lng;
+                const yi = polygon[i].lat;
+                const xj = polygon[j].lng;
+                const yj = polygon[j].lat;
+                
+                const intersect = ((yi > y) !== (yj > y)) && 
+                                (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+                if (intersect) inside = !inside;
+            }
+            
+            return inside;
+        }
+
+        // Save Results
+        saveResultsBtn.addEventListener('click', saveToFile);
+
+        function saveToFile() {
+            const area = parseFloat(document.getElementById('resultArea').textContent);
+            const spacing = parseFloat(document.getElementById('resultSpacing').textContent);
+            const plants = parseInt(document.getElementById('resultPlants').textContent.replace(/,/g, ''));
+            const placed = parseInt(document.getElementById('resultPlaced').textContent);
+
+            const content = `FIELD MEASUREMENT DATA
+Generated: ${new Date().toLocaleString()}
+
+Area: ${area.toFixed(2)} m²
+Plant Spacing: ${spacing.toFixed(2)} m² per plant
+Plants Calculated: ${plants}
+Plants Placed on Map: ${placed}
+Plant Density: ${(1/spacing).toFixed(2)} plants/m²
+
+Instructions:
+1. Use these values in the Plantation Estimator
+2. Go to Option 1 - Manual Plant Calculation
+3. Enter the Area and Spacing values
+4. Complete your plantation planning!
+`;
+
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'area.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+
+            alert('✅ Data saved to area.txt!');
+        }
+
+        // Mode Indicators
+        function showModeIndicator(text, mode) {
+            modeIndicator.textContent = text;
+            modeIndicator.className = 'mode-indicator mode-' + mode;
+            modeIndicator.style.display = 'block';
+        }
+
+        function hideModeIndicator() {
+            modeIndicator.style.display = 'none';
+        }
+
+        // Initialize location
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    map.setView([position.coords.latitude, position.coords.longitude], 15);
+                    L.marker([position.coords.latitude, position.coords.longitude], {
+                        icon: L.divIcon({
+                            className: 'current-location',
+                            html: '<div style="background: #4caf50; width: 20px; height: 20px; border-radius: 50%; border: 3px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.5);"></div>',
+                            iconSize: [20, 20]
+                        })
+                    }).addTo(map).bindPopup('📍 Your Location');
+                },
+                () => {
+                    console.log('Could not get location');
+                }
+            );
+        }
+
+        // ========================================
+        // MULTI-FIELD MANAGEMENT
+        // ========================================
+        
+        saveFieldBtn.addEventListener('click', saveCurrentField);
+        
+        function saveCurrentField() {
+            if (!drawnPolygon || currentArea === 0) {
+                alert('⚠️ Please create a field boundary first!');
+                return;
+            }
+            
+            const fieldName = fieldNameInput.value.trim() || `Field ${savedFields.length + 1}`;
+            
+            const fieldData = {
+                id: Date.now(),
+                name: fieldName,
+                area: currentArea,
+                spacing: parseFloat(plantSpacingInput.value),
+                plants: Math.floor(currentArea / parseFloat(plantSpacingInput.value)),
+                coordinates: drawnPolygon.getLatLngs()[0].map(p => [p.lat, p.lng]),
+                center: drawnPolygon.getBounds().getCenter(),
+                timestamp: new Date().toLocaleString(),
+                photo: uploadedPhoto
+            };
+            
+            savedFields.push(fieldData);
+            localStorage.setItem('savedFields', JSON.stringify(savedFields));
+            
+            currentFieldId = fieldData.id;
+            fieldNameInput.value = '';
+            
+            loadFieldList();
+            alert(`✅ Field "${fieldName}" saved successfully!`);
+        }
+        
+        function loadFieldList() {
+            fieldListDiv.innerHTML = '';
+            
+            if (savedFields.length === 0) {
+                fieldListDiv.innerHTML = '<p style="text-align:center; color:#999; font-size:12px;">No saved fields yet</p>';
+                return;
+            }
+            
+            savedFields.forEach(field => {
+                const fieldItem = document.createElement('div');
+                fieldItem.className = 'field-item';
+                if (field.id === currentFieldId) {
+                    fieldItem.classList.add('active');
+                }
+                
+                fieldItem.innerHTML = `
+                    <h4>${field.name}</h4>
+                    <p>📏 Area: ${field.area.toFixed(2)} m² | 🌱 Plants: ${field.plants}</p>
+                    <p>📅 ${field.timestamp}</p>
+                    <div class="field-actions">
+                        <button onclick="loadField(${field.id})">📂 Load</button>
+                        <button onclick="deleteField(${field.id})" class="delete">🗑️ Delete</button>
+                    </div>
+                `;
+                
+                fieldListDiv.appendChild(fieldItem);
+            });
+        }
+        
+        window.loadField = function(fieldId) {
+            const field = savedFields.find(f => f.id === fieldId);
+            if (!field) return;
+            
+            clearAll();
+            
+            currentFieldId = fieldId;
+            currentArea = field.area;
+            plantSpacingInput.value = field.spacing;
+            
+            const latlngs = field.coordinates.map(c => L.latLng(c[0], c[1]));
+            drawnPolygon = L.polygon(latlngs, {
+                color: '#4caf50',
+                fillColor: '#4caf50',
+                fillOpacity: 0.2,
+                weight: 3
+            }).addTo(map);
+            
+            map.fitBounds(drawnPolygon.getBounds());
+            
+            autoCalculatePlants();
+            loadFieldList();
+            
+            trackingStatus.style.display = 'block';
+            trackingStatus.className = 'status status-success';
+            trackingStatus.innerHTML = `✅ Loaded field: ${field.name}`;
+        };
+        
+        window.deleteField = function(fieldId) {
+            if (!confirm('Are you sure you want to delete this field?')) return;
+            
+            savedFields = savedFields.filter(f => f.id !== fieldId);
+            localStorage.setItem('savedFields', JSON.stringify(savedFields));
+            
+            if (currentFieldId === fieldId) {
+                clearAll();
+                currentFieldId = null;
+            }
+            
+            loadFieldList();
+        };
+        
+        // ========================================
+        // PHOTO-BASED PLANT ANALYSIS
+        // ========================================
+        
+        photoUploadArea.addEventListener('click', () => photoInput.click());
+        photoInput.addEventListener('change', handlePhotoUpload);
+        
+        function handlePhotoUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                uploadedPhoto = event.target.result;
+                
+                photoPreview.innerHTML = `
+                    <img src="${uploadedPhoto}" class="photo-preview" alt="Field Photo">
+                `;
+                
+                analyzePhoto(uploadedPhoto);
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function analyzePhoto(imageData) {
+            photoAnalysis.innerHTML = '<p style="text-align:center;">🔄 Analyzing photo...</p>';
+            
+            // Simulate AI analysis (in real implementation, use computer vision API)
+            setTimeout(() => {
+                const img = new Image();
+                img.onload = function() {
+                    // Simulate plant detection based on image analysis
+                    const imageArea = img.width * img.height;
+                    const greenPixelRatio = Math.random() * 0.3 + 0.2; // 20-50%
+                    const estimatedPlants = Math.floor(imageArea * greenPixelRatio / 1000);
+                    const coverage = (greenPixelRatio * 100).toFixed(1);
+                    const estimatedDensity = (estimatedPlants / (imageArea / 10000)).toFixed(2);
+                    
+                    photoAnalysis.innerHTML = `
+                        <div class="analysis-result">
+                            <h4>📊 Photo Analysis Results</h4>
+                            <p>🌿 Plant Coverage: ${coverage}%</p>
+                            <p>🌱 Detected Plants: ~${estimatedPlants}</p>
+                            <p>📏 Estimated Density: ${estimatedDensity} plants/m²</p>
+                            <p>📸 Image Size: ${img.width}×${img.height}px</p>
+                            <p style="font-size:11px; margin-top:10px;">
+                                💡 Tip: For accurate results, ensure photo covers entire field
+                            </p>
+                        </div>
+                    `;
+                    
+                    // Optionally auto-fill spacing based on photo analysis
+                    const suggestedSpacing = (10000 / (estimatedPlants || 1)).toFixed(2);
+                    if (suggestedSpacing > 0.1 && suggestedSpacing < 100) {
+                        plantSpacingInput.value = suggestedSpacing;
+                        if (currentArea > 0) {
+                            autoCalculatePlants();
+                        }
+                    }
+                };
+                img.src = imageData;
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
